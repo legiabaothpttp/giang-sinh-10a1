@@ -1,3 +1,14 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  addDoc,
+  collection,
+  getFirestore,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 "use strict";
 
 const snowCanvas = document.querySelector(".snow-canvas");
@@ -119,10 +130,18 @@ const wishList = document.querySelector(".wish-list");
 const emptyWishes = document.querySelector(".empty-wishes");
 const wishCount = document.querySelector(".wish-count");
 const formStatus = document.querySelector(".form-status");
-const storageKey = "10a1-k69-christmas-wishes";
-let wishes = [];
+const firebaseConfig = {
+  apiKey: "AIzaSyD8MgUynLChVqpwBGUaFqPoVXLNtuAh7ig",
+  authDomain: "firebaseapp.com",
+  projectId: "a1-df690",
+  storageBucket: "a1-df690.firebasestorage.app",
+  messagingSenderId: "724687147542",
+  appId: "1:724687147542:web:a548a4ea68bc81e6085b37"
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+const wishesQuery = query(collection(db, "wishes"), orderBy("createdAt", "desc"));
 
-function renderWishes() {
+function renderWishes(wishes) {
   wishList.replaceChildren();
   wishes.forEach((wish) => {
     const entry = document.createElement("article");
@@ -132,12 +151,17 @@ function renderWishes() {
     const message = document.createElement("p");
     message.textContent = wish.message;
     const time = document.createElement("time");
-    time.dateTime = wish.createdAt;
-    time.textContent = new Date(wish.createdAt).toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric"
-    });
+    if (wish.createdAt && typeof wish.createdAt.toDate === "function") {
+      const createdAt = wish.createdAt.toDate();
+      time.dateTime = createdAt.toISOString();
+      time.textContent = createdAt.toLocaleDateString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+    } else {
+      time.textContent = "Vừa xong";
+    }
     entry.append(author, message, time);
     wishList.append(entry);
   });
@@ -145,23 +169,12 @@ function renderWishes() {
   wishCount.textContent = `${wishes.length} lời chúc`;
 }
 
-try {
-  const savedWishes = window.localStorage.getItem(storageKey);
-  if (savedWishes) {
-    const parsedWishes = JSON.parse(savedWishes);
-    if (Array.isArray(parsedWishes)) {
-      wishes = parsedWishes.filter((wish) =>
-        wish &&
-        typeof wish.name === "string" &&
-        typeof wish.message === "string" &&
-        typeof wish.createdAt === "string"
-      ).slice(0, 100);
-    }
-  }
-} catch (error) {
-  formStatus.textContent = "Không thể đọc lời chúc đã lưu trên thiết bị này.";
-}
-renderWishes();
+onSnapshot(wishesQuery, (snapshot) => {
+  renderWishes(snapshot.docs.map((wishDoc) => wishDoc.data()));
+}, (error) => {
+  console.error("Không thể tải lời chúc từ Firestore:", error);
+  formStatus.textContent = "Không thể tải lời chúc trực tuyến. Vui lòng thử lại sau.";
+});
 
 wishForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -173,16 +186,15 @@ wishForm.addEventListener("submit", (event) => {
     return;
   }
 
-  wishes.unshift({ name, message, createdAt: new Date().toISOString() });
-  wishes = wishes.slice(0, 100);
-  try {
-    window.localStorage.setItem(storageKey, JSON.stringify(wishes));
+  addDoc(collection(db, "wishes"), {
+    name,
+    message,
+    createdAt: serverTimestamp()
+  }).then(() => {
     formStatus.textContent = "Lời chúc của bạn đã được gửi. Cảm ơn bạn! ✨";
-  } catch (error) {
-    wishes.shift();
-    formStatus.textContent = "Không thể lưu lời chúc trên thiết bị này. Vui lòng kiểm tra cài đặt trình duyệt.";
-    return;
-  }
-  renderWishes();
-  wishForm.reset();
+    wishForm.reset();
+  }).catch((error) => {
+    console.error("Không thể gửi lời chúc lên Firestore:", error);
+    formStatus.textContent = "Không thể gửi lời chúc. Vui lòng kiểm tra kết nối và thử lại.";
+  });
 });
