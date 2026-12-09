@@ -178,6 +178,28 @@ onSnapshot(wishesQuery, (snapshot) => {
 
 wishForm.addEventListener("submit", (event) => {
   event.preventDefault();
+
+  // 1. Chặn bot tự động điền bẫy ẩn
+  const honeyPot = document.getElementById("wish-honeypot");
+  if (honeyPot && honeyPot.value !== "") {
+    return;
+  }
+
+  // 2. Bắt buộc tích vào ô "Tôi không phải là người máy"
+  const captchaResponse = window.grecaptcha ? window.grecaptcha.getResponse() : "";
+  if (!captchaResponse) {
+    formStatus.textContent = "Bạn hãy tích vào ô 'Tôi không phải là người máy' trước khi gửi nhé!";
+    return;
+  }
+
+  // 3. Chống spam gửi liên tục trong 30 giây
+  const lastSent = localStorage.getItem("lastWishTime");
+  if (lastSent && Date.now() - Number(lastSent) < 30000) {
+    const waitSeconds = Math.ceil((30000 - (Date.now() - Number(lastSent))) / 1000);
+    formStatus.textContent = `Bạn gửi nhanh quá! Vui lòng đợi ${waitSeconds} giây nữa nhé.`;
+    return;
+  }
+
   const formData = new FormData(wishForm);
   const name = String(formData.get("name") || "").trim();
   const message = String(formData.get("message") || "").trim();
@@ -193,8 +215,12 @@ wishForm.addEventListener("submit", (event) => {
   }).then(() => {
     formStatus.textContent = "Lời chúc của bạn đã được gửi. Cảm ơn bạn! ✨";
     wishForm.reset();
+    // Lưu thời gian gửi và làm mới ô tick reCAPTCHA
+    localStorage.setItem("lastWishTime", Date.now().toString());
+    if (window.grecaptcha) window.grecaptcha.reset();
   }).catch((error) => {
     console.error("Không thể gửi lời chúc lên Firestore:", error);
     formStatus.textContent = "Không thể gửi lời chúc. Vui lòng kiểm tra kết nối và thử lại.";
   });
 });
+

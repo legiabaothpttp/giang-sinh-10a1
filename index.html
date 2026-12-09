@@ -10,8 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+    <script src="https://google.com/recaptcha/api.js" async defer></script>
+
 </head>
 <body>
+
   <canvas class="snow-canvas" aria-hidden="true"></canvas>
 
   <header class="site-header">
@@ -115,14 +118,22 @@
         <div class="guestbook-flourish" aria-hidden="true">✳ <span>✦</span> ❄</div>
       </div>
       <div class="guestbook-panel">
-        <form class="wish-form">
-          <label for="wish-name">Tên của bạn</label>
-          <input id="wish-name" name="name" type="text" maxlength="40" placeholder="Ví dụ: Minh Anh" required>
-          <label for="wish-message">Lời chúc Giáng sinh</label>
-          <textarea id="wish-message" name="message" rows="4" maxlength="240" placeholder="Gửi một lời chúc thật dễ thương..." required></textarea>
-          <div class="form-footer"><span class="form-hint">Tối đa 240 ký tự</span><button class="primary-button submit-button" type="submit">Gửi lời chúc <span aria-hidden="true">↗</span></button></div>
-          <p class="form-status" role="status" aria-live="polite"></p>
-        </form>
+       <form class="wish-form">
+  <label for="wish-name">Tên của bạn</label>
+  <input id="wish-name" name="name" type="text" maxlength="40" placeholder="Ví dụ: Minh Anh" required>
+  <label for="wish-message">Lời chúc Giáng sinh</label>
+  <textarea id="wish-message" name="message" rows="4" maxlength="240" placeholder="Gửi một lời chúc thật dễ thương..." required></textarea>
+  
+  <!-- Bẫy bot ẩn -->
+  <input type="text" id="wish-honeypot" name="website" style="display:none !important" tabindex="-1" autocomplete="off">
+
+  <!-- Hộp kiểm Tôi không phải là người máy -->
+  <div class="g-recaptcha" data-sitekey="6LclnEMuAAAAAMSLhNlV3OgSsgO2Zv5a5bcnuxkk" data-theme="dark" style="margin: 12px 0;"></div>
+
+  <div class="form-footer"><span class="form-hint">Tối đa 240 ký tự</span><button class="primary-button submit-button" type="submit">Gửi lời chúc <span aria-hidden="true">↗</span></button></div>
+  <p class="form-status" role="status" aria-live="polite"></p>
+</form>
+
         <div class="wishes-area">
           <div class="wishes-title"><span>LỜI CHÚC TỪ 10A1</span><span class="wish-count">0 lời chúc</span></div>
           <div class="wish-list" aria-live="polite"></div>
